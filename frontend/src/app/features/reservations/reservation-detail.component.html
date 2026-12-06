@@ -1,0 +1,91 @@
+<div class="page-head">
+  <div>
+    <h1>{{ reservation()?.reservationNumber || 'Reservation' }}</h1>
+    <p>Booking details and front-desk actions.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-light border" routerLink="/reservations">Back</a>
+    @if (reservation(); as res) {
+      @if (res.bookingStatus === 'CONFIRMED' || res.bookingStatus === 'CHECKED_IN') {
+        <a class="btn btn-outline-brand" [routerLink]="['/reservations', res.reservationId, 'edit']">
+          Modify dates
+        </a>
+      }
+      @if (res.bookingStatus === 'CONFIRMED') {
+        <button type="button" class="btn btn-brand" [disabled]="busy()" (click)="checkIn()">Check in</button>
+        <button type="button" class="btn btn-outline-danger" [disabled]="busy()" (click)="cancel()">
+          Cancel
+        </button>
+      }
+      @if (res.bookingStatus === 'CHECKED_IN') {
+        <button type="button" class="btn btn-brand" [disabled]="busy()" (click)="checkOut()">Check out</button>
+      }
+      @if (res.bookingStatus === 'CONFIRMED') {
+        <button type="button" class="btn btn-outline-danger" [disabled]="busy()" (click)="remove()">
+          Delete
+        </button>
+      }
+    }
+  </div>
+</div>
+
+@if (error()) {
+  <div class="alert-banner alert-error mb-3">{{ error() }}</div>
+}
+@if (notice()) {
+  <div class="alert-banner alert-success mb-3">{{ notice() }}</div>
+}
+
+@if (reservation(); as res) {
+  <div class="card card-pad mb-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+      <div>
+        <span class="tiny-label">Status</span>
+        <div class="mt-1"><app-status-badge [value]="res.bookingStatus" kind="booking" /></div>
+      </div>
+      <div class="text-end">
+        <span class="tiny-label">Total amount</span>
+        <div class="stat-value" style="font-size: 1.5rem">{{ money(res.totalAmount) }}</div>
+      </div>
+    </div>
+
+    <div class="detail-grid">
+      <div class="detail-item">
+        <span class="tiny-label">Guest</span>
+        <span class="value"><a [routerLink]="['/guests', res.guestId]">{{ res.guestName }}</a></span>
+        <div class="small muted">{{ res.guestCode }} · {{ res.guestPhone }}</div>
+      </div>
+      <div class="detail-item">
+        <span class="tiny-label">Room</span>
+        <span class="value"><a [routerLink]="['/rooms', res.roomId]">{{ res.roomNumber }}</a></span>
+        <div class="small muted">{{ res.roomTypeName }}</div>
+      </div>
+      <div class="detail-item">
+        <span class="tiny-label">Check-in</span>
+        <span class="value">{{ formatDate(res.checkInDate) }}</span>
+      </div>
+      <div class="detail-item">
+        <span class="tiny-label">Check-out</span>
+        <span class="value">{{ formatDate(res.checkOutDate) }}</span>
+        <div class="small muted">{{ res.nights }} night(s)</div>
+      </div>
+      <div class="detail-item">
+        <span class="tiny-label">Guests</span>
+        <span class="value">{{ res.guestCount }}</span>
+      </div>
+      <div class="detail-item">
+        <span class="tiny-label">Created</span>
+        <span class="value" style="font-weight: 500">{{ formatDateTime(res.createdAt) }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert-banner alert-info">
+    <span>
+      Check-in marks the room occupied. Check-out moves the room to cleaning and creates a housekeeping
+      task; completing that task makes the room available again.
+    </span>
+  </div>
+}
+
+<app-confirm-dialog />

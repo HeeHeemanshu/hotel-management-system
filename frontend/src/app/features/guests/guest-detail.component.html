@@ -1,0 +1,59 @@
+<div class="page-head">
+  <div>
+    <h1>{{ guest()?.fullName || 'Guest' }}</h1>
+    <p>Guest profile and reservation history.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-light border" routerLink="/guests">Back</a>
+    @if (guest(); as g) {
+      <a class="btn btn-outline-brand" [routerLink]="['/guests', g.guestId, 'edit']">Edit</a>
+      <a class="btn btn-brand" routerLink="/reservations/new">New reservation</a>
+    }
+  </div>
+</div>
+
+@if (error()) {
+  <div class="alert-banner alert-error mb-3">{{ error() }}</div>
+}
+
+@if (guest(); as g) {
+  <div class="card card-pad mb-4">
+    <div class="detail-grid">
+      <div class="detail-item">
+        <span class="tiny-label">Guest code</span>
+        <span class="value">{{ g.guestCode }}</span>
+      </div>
+      <div class="detail-item">
+        <span class="tiny-label">Phone</span>
+        <span class="value">{{ g.phone }}</span>
+      </div>
+      <div class="detail-item">
+        <span class="tiny-label">Email</span>
+        <span class="value">{{ g.email || '—' }}</span>
+      </div>
+      <div class="detail-item">
+        <span class="tiny-label">Identity</span>
+        <span class="value">
+          {{ g.identityType || 'Not provided' }}{{ g.identityReference ? ' · ' + g.identityReference : '' }}
+        </span>
+      </div>
+      <div class="detail-item" style="grid-column: 1 / -1">
+        <span class="tiny-label">Address</span>
+        <span class="value" style="font-weight: 500">{{ g.address || '—' }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-pad">
+    <h2 class="section-title">Reservations ({{ reservations().length }})</h2>
+    <app-data-table
+      [columns]="columns"
+      [rows]="reservations()"
+      emptyMessage="This guest has no reservations yet."
+    >
+      <ng-template let-res>
+        <a class="btn btn-sm btn-light border" [routerLink]="['/reservations', res.reservationId]">View</a>
+      </ng-template>
+    </app-data-table>
+  </div>
+}

@@ -1,0 +1,39 @@
+<div class="page-head">
+  <div>
+    <h1>Guests</h1>
+    <p>Search the guest register or check someone in for the first time.</p>
+  </div>
+  <a class="btn btn-brand" routerLink="/guests/new">Register guest</a>
+</div>
+
+@if (error()) {
+  <div class="alert-banner alert-error mb-3">{{ error() }}</div>
+}
+@if (notice()) {
+  <div class="alert-banner alert-success mb-3">{{ notice() }}</div>
+}
+
+<div class="card card-pad">
+  <div class="toolbar">
+    <input
+      class="form-control"
+      type="search"
+      placeholder="Search name, code, phone or email…"
+      [formControl]="search"
+      aria-label="Search guests"
+    />
+    @if (loading()) {
+      <span class="small muted">Loading…</span>
+    }
+  </div>
+
+  <app-data-table [columns]="columns" [rows]="items()" emptyMessage="No guests found.">
+    <ng-template let-guest>
+      <a class="btn btn-sm btn-light border" [routerLink]="['/guests', guest.guestId]">Details</a>
+      <a class="btn btn-sm btn-outline-brand" [routerLink]="['/guests', guest.guestId, 'edit']">Edit</a>
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(guest)">Delete</button>
+    </ng-template>
+  </app-data-table>
+</div>
+
+<app-confirm-dialog />

@@ -1,0 +1,43 @@
+<div class="page-head">
+  <div>
+    <h1>Room types</h1>
+    <p>Categories, nightly rates and occupancy limits for the property.</p>
+  </div>
+  <a class="btn btn-brand" routerLink="/room-types/new">New room type</a>
+</div>
+
+@if (error()) {
+  <div class="alert-banner alert-error mb-3">{{ error() }}</div>
+}
+@if (notice()) {
+  <div class="alert-banner alert-success mb-3">{{ notice() }}</div>
+}
+
+<div class="card card-pad">
+  <div class="toolbar">
+    <input
+      class="form-control"
+      type="search"
+      placeholder="Search room types…"
+      [formControl]="search"
+      aria-label="Search room types"
+    />
+    @if (loading()) {
+      <span class="small muted">Loading…</span>
+    }
+  </div>
+
+  <app-data-table
+    [columns]="columns"
+    [rows]="items()"
+    emptyMessage="No room types found. Create one to start adding rooms."
+  >
+    <ng-template let-type>
+      <a class="btn btn-sm btn-light border" [routerLink]="['/room-types', type.roomTypeId]">Details</a>
+      <a class="btn btn-sm btn-outline-brand" [routerLink]="['/room-types', type.roomTypeId, 'edit']">Edit</a>
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(type)">Delete</button>
+    </ng-template>
+  </app-data-table>
+</div>
+
+<app-confirm-dialog />

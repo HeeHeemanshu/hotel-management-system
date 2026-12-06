@@ -1,0 +1,70 @@
+<div class="page-head">
+  <div>
+    <h1>Reservations</h1>
+    <p>Bookings, date changes, arrivals and departures.</p>
+  </div>
+  <a class="btn btn-brand" routerLink="/reservations/new">New reservation</a>
+</div>
+
+@if (error()) {
+  <div class="alert-banner alert-error mb-3">{{ error() }}</div>
+}
+@if (notice()) {
+  <div class="alert-banner alert-success mb-3">{{ notice() }}</div>
+}
+
+<div class="card card-pad">
+  <div class="toolbar">
+    <input
+      class="form-control"
+      type="search"
+      placeholder="Search reservation, guest or room…"
+      [formControl]="search"
+      aria-label="Search reservations"
+    />
+    @if (loading()) {
+      <span class="small muted">Loading…</span>
+    }
+  </div>
+
+  <div class="chip-row mb-3">
+    <button type="button" class="filter-chip" [class.active]="status.value === ''" (click)="status.setValue('')">
+      All ({{ items().length }})
+    </button>
+    @for (s of statuses; track s) {
+      <button type="button" class="filter-chip" [class.active]="status.value === s" (click)="status.setValue(s)">
+        {{ titleCase(s) }}
+      </button>
+    }
+  </div>
+
+  <app-data-table
+    [columns]="columns"
+    [rows]="filtered()"
+    emptyMessage="No reservations match these filters."
+  >
+    <ng-template let-res>
+      <a class="btn btn-sm btn-light border" [routerLink]="['/reservations', res.reservationId]">View</a>
+      @if (res.bookingStatus === 'CONFIRMED' || res.bookingStatus === 'CHECKED_IN') {
+        <a class="btn btn-sm btn-outline-brand" [routerLink]="['/reservations', res.reservationId, 'edit']">
+          Modify
+        </a>
+      }
+      @if (res.bookingStatus === 'CONFIRMED') {
+        <button type="button" class="btn btn-sm btn-outline-brand" [disabled]="busyId() === res.reservationId" (click)="checkIn(res)">
+          Check in
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="busyId() === res.reservationId" (click)="cancel(res)">
+          Cancel
+        </button>
+      }
+      @if (res.bookingStatus === 'CHECKED_IN') {
+        <button type="button" class="btn btn-sm btn-outline-brand" [disabled]="busyId() === res.reservationId" (click)="checkOut(res)">
+          Check out
+        </button>
+      }
+    </ng-template>
+  </app-data-table>
+</div>
+
+<app-confirm-dialog />

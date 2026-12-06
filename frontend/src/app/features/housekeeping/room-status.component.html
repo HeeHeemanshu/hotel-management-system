@@ -1,0 +1,46 @@
+<div class="page-head">
+  <div>
+    <h1>Room readiness</h1>
+    <p>Every active room by status, with the number of open housekeeping tasks.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="button" class="btn btn-light border" (click)="load()">Refresh</button>
+    <a class="btn btn-brand" routerLink="/housekeeping">Task board</a>
+  </div>
+</div>
+
+@if (error()) {
+  <div class="alert-banner alert-error mb-3">{{ error() }}</div>
+}
+
+@for (group of groups(); track group.status) {
+  <section class="card card-pad mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div class="d-flex align-items-center gap-2">
+        <app-status-badge [value]="group.status" kind="room" />
+        <span class="small muted">{{ group.rooms.length }} room(s)</span>
+      </div>
+      @if (group.status === 'CLEANING') {
+        <span class="small muted">Completing the cleaning task makes these rooms sellable again.</span>
+      }
+    </div>
+
+    @if (group.rooms.length > 0) {
+      <div class="room-grid">
+        @for (room of group.rooms; track room.roomId) {
+          <a class="room-tile {{ statusClass(room.roomStatus) }}" [routerLink]="['/rooms', room.roomId]">
+            <span class="number">{{ room.roomNumber }}</span>
+            <span class="small muted">{{ room.roomTypeName }} · floor {{ room.floor }}</span>
+            @if (openTaskCount(room) > 0) {
+              <span class="badge-status badge-amber mt-1">{{ openTaskCount(room) }} open task(s)</span>
+            } @else {
+              <span class="small muted mt-1">No open tasks</span>
+            }
+          </a>
+        }
+      </div>
+    } @else {
+      <p class="small muted mb-0">No rooms in this status.</p>
+    }
+  </section>
+}

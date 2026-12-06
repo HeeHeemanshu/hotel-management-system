@@ -1,0 +1,420 @@
+{
+  "info": {
+    "_postman_id": "6f1d4b0e-6c1f-4c2b-9a3e-2b7c9d4e5f10",
+    "name": "Hotel Room Reservation & Housekeeping API",
+    "description": "All endpoints for the single-hotel front-desk API, including date-range availability and the overlapping-reservation rejection case.\n\nRun in order: create a room type, a room, a guest, then a reservation. Variables hold the ids so later requests work unchanged. Start the backend on http://localhost:8080 and load database/schema.sql + sample-data.sql first.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "roomTypeId", "value": "1" },
+    { "key": "roomId", "value": "1" },
+    { "key": "guestId", "value": "1" },
+    { "key": "reservationId", "value": "2" },
+    { "key": "taskId", "value": "1" },
+    { "key": "fromDate", "value": "2026-12-10" },
+    { "key": "toDate", "value": "2026-12-13" }
+  ],
+  "item": [
+    {
+      "name": "Room types",
+      "item": [
+        {
+          "name": "List room types (optional search)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/room-types?search=deluxe",
+            "description": "200 with an array. `search` is optional and matches part of the type name."
+          }
+        },
+        {
+          "name": "Get room type by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/room-types/{{roomTypeId}}",
+            "description": "200, or 404 when the id does not exist."
+          }
+        },
+        {
+          "name": "Create room type",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeName\": \"Garden View Twin\",\n  \"description\": \"Garden facing room with two twin beds\",\n  \"baseRate\": 165.50,\n  \"maxOccupancy\": 3\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/room-types",
+            "description": "201 Created + Location header. 409 when the name already exists, 400 on validation errors."
+          }
+        },
+        {
+          "name": "Update room type",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeName\": \"Garden View Twin\",\n  \"description\": \"Renovated in 2026\",\n  \"baseRate\": 175.00,\n  \"maxOccupancy\": 3\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/room-types/{{roomTypeId}}",
+            "description": "200 with the updated row. 404 when missing, 409 on a duplicate name."
+          }
+        },
+        {
+          "name": "Delete unused room type",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/room-types/{{roomTypeId}}",
+            "description": "204 when no room uses the type; 409 when rooms still reference it."
+          }
+        },
+        {
+          "name": "Delete room type in use (expect 409)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/room-types/1",
+            "description": "Room type 1 is used by sample rooms, so this returns 409 Conflict with a clear message."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rooms",
+      "item": [
+        {
+          "name": "List rooms (search / status / activeOnly)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rooms?status=AVAILABLE&activeOnly=true",
+            "description": "200 with an array of rooms including room type name, rate and max occupancy."
+          }
+        },
+        {
+          "name": "Get room by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rooms/{{roomId}}",
+            "description": "200, or 404."
+          }
+        },
+        {
+          "name": "Room availability for a date range",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rooms/availability?from={{fromDate}}&to={{toDate}}",
+            "description": "Rooms without an overlapping CONFIRMED/CHECKED_IN reservation. `to` must be after `from` (otherwise 400)."
+          }
+        },
+        {
+          "name": "Create room",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomNumber\": \"204\",\n  \"floor\": 2,\n  \"roomTypeId\": {{roomTypeId}},\n  \"roomStatus\": \"AVAILABLE\",\n  \"active\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/rooms",
+            "description": "201. 409 on a duplicate room number, 400 on validation errors."
+          }
+        },
+        {
+          "name": "Update room",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomNumber\": \"204\",\n  \"floor\": 2,\n  \"roomTypeId\": {{roomTypeId}},\n  \"roomStatus\": \"CLEANING\",\n  \"active\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/rooms/{{roomId}}",
+            "description": "200 with the updated room."
+          }
+        },
+        {
+          "name": "Set room status",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{baseUrl}}/api/rooms/{{roomId}}/status?status=AVAILABLE",
+            "description": "200. 409 when the room is occupied by a checked-in guest."
+          }
+        },
+        {
+          "name": "Deactivate room (soft delete)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/rooms/{{roomId}}",
+            "description": "204 and active=false. 409 while an active reservation exists."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Guests",
+      "item": [
+        {
+          "name": "List / search guests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/guests?search=emma",
+            "description": "200. Search matches name, guest code, phone and email."
+          }
+        },
+        {
+          "name": "Get guest by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/guests/{{guestId}}",
+            "description": "200, or 404."
+          }
+        },
+        {
+          "name": "Register guest",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Nora Ahmed\",\n  \"phone\": \"+20 100 555 7788\",\n  \"email\": \"nora.ahmed@example.com\",\n  \"address\": \"12 Nile Corniche, Cairo\",\n  \"identityType\": \"Passport\",\n  \"identityReference\": \"P-8899001\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/guests",
+            "description": "201 with a generated guestCode (G-00001 style). 400 with fieldErrors for invalid phone/email."
+          }
+        },
+        {
+          "name": "Update guest",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Nora Ahmed Ali\",\n  \"phone\": \"+20 100 555 7788\",\n  \"email\": \"nora.ali@example.com\",\n  \"address\": \"12 Nile Corniche, Cairo\",\n  \"identityType\": \"Passport\",\n  \"identityReference\": \"P-8899001\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/guests/{{guestId}}",
+            "description": "200 with the updated guest."
+          }
+        },
+        {
+          "name": "Delete guest (expect 409 when referenced)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/guests/{{guestId}}",
+            "description": "204 when the guest has no reservations; 409 when reservation history exists."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reservations",
+      "item": [
+        {
+          "name": "List reservations (search)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reservations?search=RSV-",
+            "description": "200. Search matches reservation number, guest name or room number."
+          }
+        },
+        {
+          "name": "Get reservation by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reservations/{{reservationId}}",
+            "description": "200, or 404."
+          }
+        },
+        {
+          "name": "Create reservation",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"guestId\": {{guestId}},\n  \"roomId\": {{roomId}},\n  \"checkInDate\": \"{{fromDate}}\",\n  \"checkOutDate\": \"{{toDate}}\",\n  \"guestCount\": 2\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/reservations",
+            "description": "201 with generated reservationNumber and computed totalAmount. 409 for an overlap, 400 for invalid dates or guestCount > maxOccupancy."
+          }
+        },
+        {
+          "name": "Create overlapping reservation (expect 409)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"guestId\": {{guestId}},\n  \"roomId\": 1,\n  \"checkInDate\": \"{{fromDate}}\",\n  \"checkOutDate\": \"{{toDate}}\",\n  \"guestCount\": 1\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/reservations",
+            "description": "Run after a reservation exists for the same room and range: returns 409 Conflict with 'Room 101 is already reserved for an overlapping period'."
+          }
+        },
+        {
+          "name": "Modify dates / room / guest count",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"guestId\": {{guestId}},\n  \"roomId\": {{roomId}},\n  \"checkInDate\": \"2026-12-11\",\n  \"checkOutDate\": \"2026-12-14\",\n  \"guestCount\": 2\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/reservations/{{reservationId}}",
+            "description": "200 and re-checks availability for the new range. 409 when the new dates overlap another active stay."
+          }
+        },
+        {
+          "name": "Check in",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/reservations/{{reservationId}}/check-in",
+            "description": "200: booking CHECKED_IN, room OCCUPIED. 409 when not CONFIRMED or before the arrival date."
+          }
+        },
+        {
+          "name": "Check out",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/reservations/{{reservationId}}/check-out",
+            "description": "200: booking CHECKED_OUT, room CLEANING, cleaning task created or reused."
+          }
+        },
+        {
+          "name": "Cancel reservation",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/reservations/{{reservationId}}/cancel",
+            "description": "200 with CANCELLED; the room is released for those dates. 409 when the guest is checked in."
+          }
+        },
+        {
+          "name": "Delete reservation (soft cancel)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/reservations/{{reservationId}}",
+            "description": "204; history is kept (status becomes CANCELLED). 409 for a checked-in reservation."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Housekeeping",
+      "item": [
+        {
+          "name": "List tasks (status / date filter)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/housekeeping-tasks?status=PENDING",
+            "description": "200. Both filters are optional."
+          }
+        },
+        {
+          "name": "Get task by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/housekeeping-tasks/{{taskId}}",
+            "description": "200, or 404."
+          }
+        },
+        {
+          "name": "Create task",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": 10,\n  \"reservationId\": null,\n  \"taskDate\": \"2026-12-01\",\n  \"taskType\": \"DEEP_CLEANING\",\n  \"assignedTo\": \"Maria Lopez\",\n  \"taskStatus\": \"PENDING\",\n  \"remarks\": \"Quarterly deep clean\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/housekeeping-tasks",
+            "description": "201. 400 for an invalid taskType, 404 when the room does not exist."
+          }
+        },
+        {
+          "name": "Update task",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": 10,\n  \"reservationId\": null,\n  \"taskDate\": \"2026-12-02\",\n  \"taskType\": \"INSPECTION\",\n  \"assignedTo\": \"Deepa Nair\",\n  \"taskStatus\": \"PENDING\",\n  \"remarks\": \"Pre-arrival inspection\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/housekeeping-tasks/{{taskId}}",
+            "description": "200. Setting taskStatus=COMPLETED here also releases the room when nothing else is open."
+          }
+        },
+        {
+          "name": "Start task",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/housekeeping-tasks/{{taskId}}/start",
+            "description": "200 with IN_PROGRESS. 409 when already completed."
+          }
+        },
+        {
+          "name": "Complete task (room becomes ready)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/housekeeping-tasks/{{taskId}}/complete",
+            "description": "200 with COMPLETED; the room moves to AVAILABLE unless another task is still open or the room is out of service."
+          }
+        },
+        {
+          "name": "Delete task",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/housekeeping-tasks/{{taskId}}",
+            "description": "204."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Dashboard summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dashboard/summary",
+            "description": "Occupancy, rooms needing cleaning, today's arrivals/departures, pending and in-progress task counts, plus the arrival and departure lists."
+          }
+        }
+      ]
+    }
+  ]
+}

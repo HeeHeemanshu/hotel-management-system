@@ -1,0 +1,134 @@
+<div class="page-head">
+  <div>
+    <h1>{{ isEdit ? 'Modify reservation' : 'New reservation' }}</h1>
+    <p>
+      @if (reservationNumber()) {
+        {{ reservationNumber() }} · changing dates re-checks availability
+      } @else {
+        Availability is checked against real reservations, not just room status.
+      }
+    </p>
+  </div>
+  <a class="btn btn-light border" routerLink="/reservations">Back to reservations</a>
+</div>
+
+@if (error()) {
+  <div class="alert-banner alert-error mb-3">{{ error() }}</div>
+}
+
+<div class="card card-pad" style="max-width: 820px">
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="mb-3">
+      <label class="form-label" for="guestId">Guest</label>
+      <select
+        id="guestId"
+        class="form-select"
+        formControlName="guestId"
+        [class.is-invalid]="form.controls.guestId.invalid && form.controls.guestId.touched"
+      >
+        <option [value]="0" disabled>Select a guest</option>
+        @for (guest of guests(); track guest.guestId) {
+          <option [value]="guest.guestId">{{ guest.fullName }} · {{ guest.guestCode }} · {{ guest.phone }}</option>
+        }
+      </select>
+      <app-field-error [control]="form.controls.guestId" label="Guest" />
+      <div class="form-hint">
+        Guest not in the register? <a routerLink="/guests/new">Register a new guest</a>.
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-sm-6">
+        <label class="form-label" for="checkInDate">Check-in date</label>
+        <input
+          id="checkInDate"
+          type="date"
+          class="form-control"
+          formControlName="checkInDate"
+          [class.is-invalid]="form.controls.checkInDate.invalid && form.controls.checkInDate.touched"
+        />
+        <app-field-error [control]="form.controls.checkInDate" label="Check-in date" />
+      </div>
+      <div class="col-sm-6">
+        <label class="form-label" for="checkOutDate">Check-out date</label>
+        <input
+          id="checkOutDate"
+          type="date"
+          class="form-control"
+          formControlName="checkOutDate"
+          [min]="form.controls.checkInDate.value"
+          [class.is-invalid]="form.controls.checkOutDate.invalid && form.controls.checkOutDate.touched"
+        />
+        <app-field-error [control]="form.controls.checkOutDate" label="Check-out date" />
+      </div>
+    </div>
+
+    <div class="mt-3 mb-3">
+      <label class="form-label" for="roomId">Room</label>
+      @if (availabilityLoading()) {
+        <div class="form-hint">Checking availability…</div>
+      }
+      <select
+        id="roomId"
+        class="form-select"
+        formControlName="roomId"
+        [class.is-invalid]="form.controls.roomId.invalid && form.controls.roomId.touched"
+      >
+        <option [value]="0" disabled>Select an available room</option>
+        @for (room of roomOptions(); track room.roomId) {
+          <option [value]="room.roomId">
+            {{ room.roomNumber }} · {{ room.roomTypeName }} · {{ money(room.baseRate) }}/night · max
+            {{ room.maxOccupancy }}
+          </option>
+        }
+      </select>
+      <app-field-error [control]="form.controls.roomId" label="Room" />
+      @if (availabilityError()) {
+        <div class="field-error">{{ availabilityError() }}</div>
+      } @else {
+        <div class="form-hint">
+          {{ roomOptions().length }} room(s) available for the selected dates.
+        </div>
+      }
+    </div>
+
+    <div class="row g-3 align-items-end">
+      <div class="col-sm-4">
+        <label class="form-label" for="guestCount">Guests</label>
+        <input
+          id="guestCount"
+          type="number"
+          min="1"
+          max="20"
+          class="form-control"
+          formControlName="guestCount"
+          [class.is-invalid]="form.controls.guestCount.invalid && form.controls.guestCount.touched"
+        />
+        <app-field-error [control]="form.controls.guestCount" label="Guests" />
+        @if (occupancyError()) {
+          <div class="field-error">{{ occupancyError() }}</div>
+        }
+      </div>
+      <div class="col-sm-8">
+        <div class="alert-banner alert-info">
+          <span>
+            <strong>{{ nights() }} night(s)</strong>
+            @if (selectedRoom()) {
+              · room {{ selectedRoom()?.roomNumber }} · estimated total
+              <strong>{{ money(estimatedTotal()) }}</strong>
+            } @else {
+              · select a room to see the total
+            }
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-brand" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : isEdit ? 'Save changes' : 'Create reservation' }}
+      </button>
+      <a class="btn btn-light border" routerLink="/reservations">Cancel</a>
+    </div>
+  </form>
+</div>

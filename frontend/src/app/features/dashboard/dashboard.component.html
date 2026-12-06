@@ -1,0 +1,122 @@
+<div class="page-head">
+  <div>
+    <h1>Today at the Grand Meridian</h1>
+    <p>Live occupancy, arrivals, departures and housekeeping workload.</p>
+  </div>
+  <button type="button" class="btn btn-outline-brand" (click)="load()">Refresh</button>
+</div>
+
+@if (error()) {
+  <div class="alert-banner alert-error mb-3">{{ error() }}</div>
+}
+@if (notice()) {
+  <div class="alert-banner alert-success mb-3">{{ notice() }}</div>
+}
+
+@if (summary(); as s) {
+  <div class="stat-grid mb-4">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <span class="tiny-label">Occupancy</span>
+        <span class="stat-icon" style="background: var(--brand-soft); color: var(--brand-dark)">%</span>
+      </div>
+      <span class="stat-value">{{ s.occupancyRate }}%</span>
+      <div class="progress" style="height: 6px">
+        <div
+          class="progress-bar"
+          role="progressbar"
+          style="background: var(--brand)"
+          [style.width.%]="s.occupancyRate"
+          [attr.aria-valuenow]="s.occupancyRate"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        ></div>
+      </div>
+      <span class="stat-caption">{{ s.occupiedRooms }} of {{ s.activeRooms }} active rooms occupied</span>
+    </div>
+
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <span class="tiny-label">Rooms needing cleaning</span>
+        <span class="stat-icon" style="background: var(--amber-soft); color: var(--amber)">✦</span>
+      </div>
+      <span class="stat-value">{{ s.cleaningRooms }}</span>
+      <span class="stat-caption">{{ s.availableRooms }} rooms ready for sale</span>
+      <a routerLink="/housekeeping" class="small">Open housekeeping board →</a>
+    </div>
+
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <span class="tiny-label">Today's arrivals</span>
+        <span class="stat-icon" style="background: var(--blue-soft); color: var(--blue)">↓</span>
+      </div>
+      <span class="stat-value">{{ s.todayCheckIns }}</span>
+      <span class="stat-caption">{{ s.todayCheckOuts }} departure(s) expected today</span>
+      <a routerLink="/reservations" class="small">Manage reservations →</a>
+    </div>
+
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <span class="tiny-label">Pending tasks</span>
+        <span class="stat-icon" style="background: var(--slate-soft); color: #475569">✓</span>
+      </div>
+      <span class="stat-value">{{ s.pendingTasks }}</span>
+      <span class="stat-caption">
+        {{ s.inProgressTasks }} in progress · {{ s.completedTasksToday }} completed today
+      </span>
+      <span class="stat-caption">{{ s.outOfServiceRooms }} room(s) out of service</span>
+    </div>
+  </div>
+
+  <div class="card card-pad mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h2 class="section-title mb-0">Today's arrivals</h2>
+      <a routerLink="/reservations/new" class="small">New reservation →</a>
+    </div>
+    <app-data-table
+      [columns]="arrivalColumns"
+      [rows]="s.arrivals"
+      emptyMessage="No confirmed arrivals scheduled for today."
+    >
+      <ng-template let-res>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-brand"
+          [disabled]="busyId() === res.reservationId"
+          (click)="checkIn(res)"
+        >
+          Check in
+        </button>
+        <a class="btn btn-sm btn-light border" [routerLink]="['/reservations', res.reservationId]">View</a>
+      </ng-template>
+    </app-data-table>
+  </div>
+
+  <div class="card card-pad">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h2 class="section-title mb-0">Today's departures</h2>
+      <a routerLink="/housekeeping/room-status" class="small">Room readiness →</a>
+    </div>
+    <app-data-table
+      [columns]="departureColumns"
+      [rows]="s.departures"
+      emptyMessage="No guests are due to check out today."
+    >
+      <ng-template let-res>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-brand"
+          [disabled]="busyId() === res.reservationId"
+          (click)="checkOut(res)"
+        >
+          Check out
+        </button>
+        <a class="btn btn-sm btn-light border" [routerLink]="['/reservations', res.reservationId]">View</a>
+      </ng-template>
+    </app-data-table>
+  </div>
+} @else if (!error()) {
+  <div class="card card-pad muted">Loading dashboard…</div>
+}
+
+<app-confirm-dialog />

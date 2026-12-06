@@ -1,0 +1,103 @@
+<div class="page-head">
+  <div>
+    <h1>{{ isEdit ? 'Edit guest' : 'Register guest' }}</h1>
+    <p>
+      @if (guestCode()) {
+        Guest code <strong>{{ guestCode() }}</strong> is generated automatically.
+      } @else {
+        A unique guest code is generated when you save.
+      }
+    </p>
+  </div>
+  <a class="btn btn-light border" routerLink="/guests">Back to guests</a>
+</div>
+
+@if (error()) {
+  <div class="alert-banner alert-error mb-3">{{ error() }}</div>
+}
+
+<div class="card card-pad" style="max-width: 780px">
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="row g-3">
+      <div class="col-md-7">
+        <label class="form-label" for="fullName">Full name</label>
+        <input
+          id="fullName"
+          class="form-control"
+          formControlName="fullName"
+          placeholder="e.g. Emma Wilson"
+          [class.is-invalid]="form.controls.fullName.invalid && form.controls.fullName.touched"
+        />
+        <app-field-error [control]="form.controls.fullName" label="Full name" />
+      </div>
+      <div class="col-md-5">
+        <label class="form-label" for="phone">Phone</label>
+        <input
+          id="phone"
+          class="form-control"
+          formControlName="phone"
+          placeholder="+1 415 555 0142"
+          [class.is-invalid]="form.controls.phone.invalid && form.controls.phone.touched"
+        />
+        <app-field-error
+          [control]="form.controls.phone"
+          label="Phone"
+          patternMessage="Enter 7-20 digits, may include + ( ) - and spaces"
+        />
+      </div>
+      <div class="col-md-7">
+        <label class="form-label" for="email">Email</label>
+        <input
+          id="email"
+          type="email"
+          class="form-control"
+          formControlName="email"
+          placeholder="guest@example.com"
+          [class.is-invalid]="form.controls.email.invalid && form.controls.email.touched"
+        />
+        <app-field-error [control]="form.controls.email" label="Email" />
+      </div>
+      <div class="col-md-5">
+        <label class="form-label" for="identityType">Identity type</label>
+        <select id="identityType" class="form-select" formControlName="identityType">
+          <option value="">Not provided</option>
+          <option value="Passport">Passport</option>
+          <option value="Driver License">Driver License</option>
+          <option value="National ID">National ID</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label" for="identityReference">Identity reference</label>
+        <input
+          id="identityReference"
+          class="form-control"
+          formControlName="identityReference"
+          placeholder="Document number"
+          [class.is-invalid]="
+            form.controls.identityReference.invalid && form.controls.identityReference.touched
+          "
+        />
+        <app-field-error [control]="form.controls.identityReference" label="Identity reference" />
+      </div>
+      <div class="col-md-7">
+        <label class="form-label" for="address">Address</label>
+        <input
+          id="address"
+          class="form-control"
+          formControlName="address"
+          placeholder="Street, city, country"
+          [class.is-invalid]="form.controls.address.invalid && form.controls.address.touched"
+        />
+        <app-field-error [control]="form.controls.address" label="Address" />
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-brand" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : isEdit ? 'Save changes' : 'Register guest' }}
+      </button>
+      <a class="btn btn-light border" routerLink="/guests">Cancel</a>
+    </div>
+  </form>
+</div>

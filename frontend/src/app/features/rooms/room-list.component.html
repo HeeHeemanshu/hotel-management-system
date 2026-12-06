@@ -1,0 +1,53 @@
+<div class="page-head">
+  <div>
+    <h1>Rooms</h1>
+    <p>Inventory, floors and live room readiness.</p>
+  </div>
+  <a class="btn btn-brand" routerLink="/rooms/new">Add room</a>
+</div>
+
+@if (error()) {
+  <div class="alert-banner alert-error mb-3">{{ error() }}</div>
+}
+@if (notice()) {
+  <div class="alert-banner alert-success mb-3">{{ notice() }}</div>
+}
+
+<div class="card card-pad">
+  <div class="toolbar">
+    <input
+      class="form-control"
+      type="search"
+      placeholder="Search room number or type…"
+      [formControl]="search"
+      aria-label="Search rooms"
+    />
+    <select class="form-select" [formControl]="status" aria-label="Filter by status">
+      <option value="">All statuses</option>
+      @for (s of statuses; track s) {
+        <option [value]="s">{{ titleCase(s) }}</option>
+      }
+    </select>
+    <div class="form-check ms-2">
+      <input class="form-check-input" type="checkbox" id="activeOnly" [formControl]="activeOnly" />
+      <label class="form-check-label small" for="activeOnly">Sellable only</label>
+    </div>
+    @if (loading()) {
+      <span class="small muted">Loading…</span>
+    }
+  </div>
+
+  <app-data-table [columns]="columns" [rows]="items()" emptyMessage="No rooms match these filters.">
+    <ng-template let-room>
+      <a class="btn btn-sm btn-light border" [routerLink]="['/rooms', room.roomId]">View</a>
+      <a class="btn btn-sm btn-outline-brand" [routerLink]="['/rooms', room.roomId, 'edit']">Edit</a>
+      @if (room.active) {
+        <button type="button" class="btn btn-sm btn-outline-danger" (click)="deactivate(room)">
+          Deactivate
+        </button>
+      }
+    </ng-template>
+  </app-data-table>
+</div>
+
+<app-confirm-dialog />
